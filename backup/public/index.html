@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Construction Project Management</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <nav class="sidebar">
+    <div class="sidebar-header">
+      <div class="logo">🏗️</div>
+      <h2>ConstructPMS</h2>
+    </div>
+    <ul class="nav-links">
+      <li class="active" data-view="dashboard"><span>📊</span> Dashboard</li>
+      <li data-view="projects"><span>📋</span> Projects</li>
+      <li data-view="staff"><span>👷</span> Staff</li>
+    </ul>
+    <div class="sidebar-actions">
+      <button class="btn btn-sm btn-outline" onclick="seedData()">🌱 Seed Data</button>
+    </div>
+  </nav>
+
+  <main class="main-content">
+    <!-- DASHBOARD VIEW -->
+    <section id="view-dashboard" class="view active">
+      <div class="view-header">
+        <h1>Dashboard</h1>
+        <p>Overview of all construction projects</p>
+      </div>
+      <div class="stats-grid" id="statsGrid"></div>
+      <div class="dashboard-grid">
+        <div class="card">
+          <div class="card-header"><h3>Project Status Breakdown</h3></div>
+          <div class="card-body chart-container" id="statusChart"></div>
+        </div>
+        <div class="card">
+          <div class="card-header"><h3>Upcoming Deadlines</h3></div>
+          <div class="card-body"><ul class="deadline-list" id="deadlineList"></ul></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PROJECTS VIEW -->
+    <section id="view-projects" class="view">
+      <div class="view-header">
+        <h1>Projects</h1>
+        <div class="view-actions">
+          <input type="text" class="search-input" id="projectSearch" placeholder="Search projects..." oninput="loadProjects()">
+          <select class="filter-select" id="statusFilter" onchange="loadProjects()">
+            <option value="">All Statuses</option>
+            <option value="planning">Planning</option>
+            <option value="in_progress">In Progress</option>
+            <option value="on_hold">On Hold</option>
+            <option value="completed">Completed</option>
+            <option value="cancelled">Cancelled</option>
+          </select>
+          <button class="btn btn-primary" onclick="openProjectModal()">+ New Project</button>
+        </div>
+      </div>
+      <div class="table-container" id="projectsTable"></div>
+    </section>
+
+    <!-- STAFF VIEW -->
+    <section id="view-staff" class="view">
+      <div class="view-header">
+        <h1>Staff</h1>
+        <div class="view-actions">
+          <button class="btn btn-primary" onclick="openStaffModal()">+ Add Staff</button>
+        </div>
+      </div>
+      <div class="table-container" id="staffTable"></div>
+    </section>
+  </main>
+
+  <!-- PROJECT MODAL -->
+  <div class="modal-overlay" id="projectModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="projectModalTitle">New Project</h3>
+        <button class="modal-close" onclick="closeModal('projectModal')">&times;</button>
+      </div>
+      <form id="projectForm" onsubmit="saveProject(event)">
+        <input type="hidden" id="projectId">
+        <div class="form-row">
+          <div class="form-group">
+            <label>Project Name *</label>
+            <input type="text" id="projectName" required>
+          </div>
+          <div class="form-group">
+            <label>Client Name</label>
+            <input type="text" id="projectClient">
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Site Location *</label>
+            <input type="text" id="projectLocation" required>
+          </div>
+          <div class="form-group">
+            <label>Budget ($)</label>
+            <input type="number" id="projectBudget" step="0.01" min="0">
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Start Date</label>
+            <input type="date" id="projectStart">
+          </div>
+          <div class="form-group">
+            <label>End Date</label>
+            <input type="date" id="projectEnd">
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Status</label>
+          <select id="projectStatus">
+            <option value="planning">Planning</option>
+            <option value="in_progress">In Progress</option>
+            <option value="on_hold">On Hold</option>
+            <option value="completed">Completed</option>
+            <option value="cancelled">Cancelled</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Description</label>
+          <textarea id="projectDescription" rows="3"></textarea>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline" onclick="closeModal('projectModal')">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Project</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- STAGE MODAL -->
+  <div class="modal-overlay" id="stageModal">
+    <div class="modal modal-sm">
+      <div class="modal-header">
+        <h3 id="stageModalTitle">New Stage</h3>
+        <button class="modal-close" onclick="closeModal('stageModal')">&times;</button>
+      </div>
+      <form id="stageForm" onsubmit="saveStage(event)">
+        <input type="hidden" id="stageId">
+        <input type="hidden" id="stageProjectId">
+        <div class="form-group">
+          <label>Stage Name *</label>
+          <input type="text" id="stageName" required>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Status</label>
+            <select id="stageStatus">
+              <option value="pending">Pending</option>
+              <option value="in_progress">In Progress</option>
+              <option value="completed">Completed</option>
+              <option value="delayed">Delayed</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Order</label>
+            <input type="number" id="stageOrder" min="0" value="0">
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Assigned To</label>
+            <select id="stageAssigned"></select>
+          </div>
+          <div class="form-group">
+            <label>Deadline</label>
+            <input type="date" id="stageDeadline">
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Notes</label>
+          <textarea id="stageNotes" rows="2"></textarea>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline" onclick="closeModal('stageModal')">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Stage</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- STAFF MODAL -->
+  <div class="modal-overlay" id="staffModal">
+    <div class="modal modal-sm">
+      <div class="modal-header">
+        <h3 id="staffModalTitle">Add Staff</h3>
+        <button class="modal-close" onclick="closeModal('staffModal')">&times;</button>
+      </div>
+      <form id="staffForm" onsubmit="saveStaff(event)">
+        <input type="hidden" id="staffId">
+        <div class="form-row">
+          <div class="form-group">
+            <label>Name *</label>
+            <input type="text" id="staffName" required>
+          </div>
+          <div class="form-group">
+            <label>Role *</label>
+            <input type="text" id="staffRole" required>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Email</label>
+            <input type="email" id="staffEmail">
+          </div>
+          <div class="form-group">
+            <label>Phone</label>
+            <input type="text" id="staffPhone">
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Specialization</label>
+          <input type="text" id="staffSpecialization">
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline" onclick="closeModal('staffModal')">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Staff</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- PROJECT DETAIL MODAL -->
+  <div class="modal-overlay" id="detailModal">
+    <div class="modal modal-lg">
+      <div class="modal-header">
+        <h3 id="detailTitle">Project Details</h3>
+        <button class="modal-close" onclick="closeModal('detailModal')">&times;</button>
+      </div>
+      <div id="detailBody"></div>
+    </div>
+  </div>
+
+  <script src="js/app.js"></script>
+</body>
+</html>

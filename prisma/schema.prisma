@@ -1,0 +1,136 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Project {
+  id           Int      @id @default(autoincrement())
+  name         String
+  description  String?
+  siteLocation String   @map("site_location")
+  clientName   String?  @map("client_name")
+  budget       Float?   @default(0)
+  startDate    String?  @map("start_date")
+  endDate      String?  @map("end_date")
+  status       String   @default("planning")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  stages        Stage[]
+  expenses      Expense[]
+  equipment     Equipment[]
+
+  @@map("projects")
+}
+
+model Stage {
+  id              Int      @id @default(autoincrement())
+  projectId       Int      @map("project_id")
+  stageName       String   @map("stage_name")
+  stageOrder      Int      @default(0) @map("stage_order")
+  status          String   @default("pending")
+  assignedTo      Int?     @map("assigned_to")
+  subcontractorId Int?     @map("subcontractor_id")
+  deadline        String?
+  notes           String?
+  createdAt       DateTime @default(now()) @map("created_at")
+  updatedAt       DateTime @updatedAt @map("updated_at")
+
+  project       Project        @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  staff         Staff?         @relation(fields: [assignedTo], references: [id], onDelete: SetNull)
+  subcontractor Subcontractor? @relation(fields: [subcontractorId], references: [id], onDelete: SetNull)
+  comments      Comment[]
+
+  @@map("stages")
+}
+
+model Staff {
+  id             Int      @id @default(autoincrement())
+  name           String
+  role           String
+  email          String?
+  phone          String?
+  specialization String?
+  createdAt      DateTime @default(now()) @map("created_at")
+
+  stages Stage[]
+
+  @@map("staff")
+}
+
+model Expense {
+  id          Int      @id @default(autoincrement())
+  projectId   Int      @map("project_id")
+  description String
+  amount      Float
+  category    String   @default("other")
+  date        String
+  vendor      String?
+  notes       String?
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@map("expenses")
+}
+
+model Equipment {
+  id              Int      @id @default(autoincrement())
+  name            String
+  type            String   @default("tool")
+  serialNumber    String?  @map("serial_number")
+  status          String   @default("available")
+  projectId       Int?     @map("project_id")
+  lastMaintenance String?  @map("last_maintenance")
+  nextMaintenance String?  @map("next_maintenance")
+  notes           String?
+  createdAt       DateTime @default(now()) @map("created_at")
+
+  project Project? @relation(fields: [projectId], references: [id], onDelete: SetNull)
+
+  @@map("equipment")
+}
+
+model Subcontractor {
+  id          Int      @id @default(autoincrement())
+  companyName String   @map("company_name")
+  contactName String?  @map("contact_name")
+  email       String?
+  phone       String?
+  trade       String?
+  licenseNo   String?  @map("license_no")
+  notes       String?
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  stages Stage[]
+
+  @@map("subcontractors")
+}
+
+model Comment {
+  id        Int      @id @default(autoincrement())
+  stageId   Int      @map("stage_id")
+  text      String
+  author    String
+  createdAt DateTime @default(now()) @map("created_at")
+
+  stage Stage @relation(fields: [stageId], references: [id], onDelete: Cascade)
+
+  @@map("comments")
+}
+
+model ActivityLog {
+  id        Int      @id @default(autoincrement())
+  action    String
+  entity    String
+  entityId  Int?     @map("entity_id")
+  details   String?
+  author    String   @default("System")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@map("activity_logs")
+}
